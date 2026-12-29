@@ -1,0 +1,572 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>头像生成项目</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=ZCOOL+QingKe+HuangYou&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#eef1f8; --card:#ffffff; --ink:#182038; --muted:#68718c; --line:#dde3f0;
+    --accent:#ff5a5f; --accent-ink:#ffffff; --violet:#6c5ce7; --yellow:#ffc93c;
+    --chip:#f2f4fb; --chip-on:#182038; --chip-on-ink:#ffffff; --shadow:0 18px 40px rgba(24,32,56,.13);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#12141f; --card:#1d2030; --ink:#eef0fa; --muted:#9aa3c0; --line:#2e3350;
+      --chip:#262a40; --chip-on:#eef0fa; --chip-on-ink:#182038; --shadow:0 18px 40px rgba(0,0,0,.45); }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Noto Sans SC",-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));}
+  button{font:inherit;cursor:pointer;color:inherit}
+  .wrap{max-width:1120px;margin:0 auto;padding:28px 20px 56px}
+  header{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:22px}
+  h1{font-family:"ZCOOL QingKe HuangYou","Noto Sans SC",sans-serif;font-weight:400;
+     font-size:clamp(40px,7vw,64px);line-height:1.05;margin:0;letter-spacing:.02em}
+  h1 .hl{color:var(--accent)}
+  .sub{color:var(--muted);margin:10px 0 0;font-size:15px}
+  .badge{background:var(--yellow);color:#182038;font-weight:900;font-size:13px;
+    padding:8px 14px;border-radius:999px;transform:rotate(2deg);box-shadow:0 6px 16px rgba(255,201,60,.45)}
+  .layout{display:grid;grid-template-columns:minmax(300px,460px) 1fr;gap:22px;align-items:start}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:24px;box-shadow:var(--shadow)}
+  .stage{position:sticky;top:20px;padding:20px}
+  .avatar-box{border-radius:20px;overflow:hidden;line-height:0;background:
+    repeating-conic-gradient(#e6e9f4 0% 25%,#f7f8fc 0% 50%) 0 0/24px 24px}
+  @media (prefers-color-scheme:dark){.avatar-box{background:repeating-conic-gradient(#23273d 0% 25%,#1a1e2e 0% 50%) 0 0/24px 24px}}
+  .avatar-box svg{width:100%;height:auto;display:block}
+  .actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+  .btn{min-height:48px;border-radius:14px;border:1px solid var(--line);background:var(--chip);
+    font-weight:700;font-size:15px;padding:10px 12px;transition:transform .12s ease,background .12s ease}
+  .btn:hover{transform:translateY(-1px)}
+  .btn:active{transform:translateY(1px) scale(.99)}
+  .btn.primary{grid-column:1/-1;background:var(--accent);border-color:transparent;color:var(--accent-ink);
+    font-size:17px;box-shadow:0 10px 22px rgba(255,90,95,.35)}
+  .btn.violet{background:var(--violet);border-color:transparent;color:#fff}
+  .shape-row{display:flex;gap:8px;margin-top:14px;align-items:center}
+  .shape-row span{font-size:13px;color:var(--muted);font-weight:700;margin-right:2px}
+  .panel{padding:8px 22px 22px}
+  .group{padding:16px 0 4px;border-bottom:1px dashed var(--line)}
+  .group:last-child{border-bottom:none}
+  .group h2{font-size:15px;margin:0 0 12px;display:flex;align-items:center;gap:8px}
+  .group h2 i{width:10px;height:10px;border-radius:3px;background:var(--accent);display:inline-block;flex:none}
+  .group:nth-child(3n) h2 i{background:var(--violet)}
+  .group:nth-child(3n+1) h2 i{background:var(--yellow)}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{min-height:40px;padding:8px 16px;border-radius:999px;border:1.5px solid var(--line);
+    background:var(--chip);font-weight:500;font-size:14px;transition:all .12s ease}
+  .chip:hover{border-color:var(--muted)}
+  .chip.on{background:var(--chip-on);color:var(--chip-on-ink);border-color:transparent;font-weight:700}
+  .swatches{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  .sw{width:40px;height:40px;border-radius:50%;border:2px solid rgba(0,0,0,.08);padding:0;position:relative;flex:none;
+    transition:transform .12s ease}
+  .sw:hover{transform:scale(1.12)}
+  .sw.on{box-shadow:0 0 0 2px var(--card),0 0 0 5px var(--ink)}
+  .sw.custom{background:conic-gradient(#ff5a5f,#ffc93c,#3ecf8e,#4dabf7,#6c5ce7,#ff5a5f);
+    display:grid;place-items:center;color:#fff;font-weight:900;font-size:18px;text-shadow:0 1px 3px rgba(0,0,0,.4)}
+  .sw.custom input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+  .name-input{width:100%;min-height:48px;border-radius:14px;border:1.5px solid var(--line);
+    background:var(--chip);color:var(--ink);font:inherit;font-size:15px;padding:10px 16px;outline:none}
+  .name-input:focus{border-color:var(--violet)}
+  .gallery{margin-top:22px;padding:20px 22px 22px}
+  .gallery-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+  .gallery-head h2{font-size:17px;margin:0}
+  .gallery-head p{margin:4px 0 0;color:var(--muted);font-size:13px}
+  .refresh{min-height:40px;padding:8px 18px;border-radius:999px;border:1.5px solid var(--line);
+    background:var(--chip);font-weight:700;font-size:14px;flex:none}
+  .grid{display:grid;grid-template-columns:repeat(8,1fr);gap:12px}
+  .mini{border:none;padding:0;border-radius:16px;overflow:hidden;line-height:0;cursor:pointer;
+    box-shadow:0 6px 16px rgba(24,32,56,.14);transition:transform .14s ease}
+  .mini:hover{transform:translateY(-3px) rotate(-1deg)}
+  .mini svg{width:100%;height:auto;display:block}
+  .toast{position:fixed;left:50%;bottom:calc(28px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    transform:translate(-50%,16px);background:var(--ink);color:var(--bg);font-weight:700;font-size:14px;
+    padding:12px 22px;border-radius:999px;opacity:0;pointer-events:none;transition:all .25s ease;z-index:50;
+    box-shadow:0 12px 28px rgba(0,0,0,.3);max-width:calc(100vw - 40px);text-align:center}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  @media (max-width:860px){
+    .layout{grid-template-columns:1fr}
+    .stage{position:static}
+    .grid{grid-template-columns:repeat(4,1fr)}
+    .wrap{padding:20px 14px 48px}
+    .panel{padding:4px 16px 18px}
+    .stage{padding:14px}
+  }
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>捏个<span class="hl">头像</span>吧</h1>
+      <p class="sub">发型、表情、配饰随你搭，捏好了下载成图片，微信、QQ、游戏里都能用。</p>
+    </div>
+    <div class="badge">免费 · 不用注册</div>
+  </header>
+
+  <div class="layout">
+    <section class="card stage" aria-label="头像预览">
+      <div class="avatar-box" id="preview"></div>
+      <div class="shape-row" id="shapeRow">
+        <span>导出形状</span>
+      </div>
+      <div class="actions">
+        <button class="btn primary" id="randomBtn" type="button">随机来一个</button>
+        <button class="btn violet" id="pngBtn" type="button">下载 PNG</button>
+        <button class="btn" id="svgBtn" type="button">下载 SVG</button>
+      </div>
+    </section>
+
+    <section class="card panel" id="panel" aria-label="自定义选项"></section>
+  </div>
+
+  <section class="card gallery" aria-label="灵感头像">
+    <div class="gallery-head">
+      <div>
+        <h2>没灵感？挑一个现成的</h2>
+        <p>点任意一个，就会套用到上面的编辑器里，还能继续改。</p>
+      </div>
+      <button class="refresh" id="refreshBtn" type="button">换一批</button>
+    </div>
+    <div class="grid" id="grid"></div>
+  </section>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  var SKINS  = ["#ffe3c9","#ffd7b0","#f4bc8a","#e09a63","#b96f42","#7d4a2a"];
+  var HAIRS  = ["#2b2118","#4a2f1d","#7a4a21","#b07a3f","#d9a441","#e8e3d8","#ff5a5f","#ff8fab","#6c5ce7","#4dabf7","#3ecf8e","#2ec4b6"];
+  var CLOTH  = ["#ff5a5f","#ff8c42","#ffc93c","#3ecf8e","#2ec4b6","#4dabf7","#6c5ce7","#ff8fab","#f2f4fb","#2b3350"];
+  var BGS    = ["#ffe9ec","#fff3d6","#e3f7e9","#e0f2ff","#ece8ff","#ffe3f1","#d8f6f0","#ffd9c4","#c9e7ff","#2b3350","#ffd93c","#ff8fab"];
+
+  var OPTIONS = [
+    { key:"face",    label:"脸型",   type:"chips", items:[["round","圆脸"],["oval","鹅蛋脸"],["square","方脸"],["pointy","瓜子脸"]] },
+    { key:"skin",    label:"肤色",   type:"swatch", items:SKINS },
+    { key:"hair",    label:"发型",   type:"chips", items:[["short","清爽短发"],["spiky","刺猬头"],["long","长直发"],["bun","丸子头"],["curly","小卷毛"],["twin","双马尾"],["mohawk","莫西干"],["bald","光头"]] },
+    { key:"hairColor",label:"发色",  type:"swatch", items:HAIRS, custom:true },
+    { key:"eyes",    label:"眼睛",   type:"chips", items:[["dot","圆眼睛"],["happy","笑眯眯"],["wink","眨眼"],["star","星星眼"],["sleepy","没睡醒"],["heart","爱心眼"]] },
+    { key:"mouth",   label:"嘴巴",   type:"chips", items:[["smile","微笑"],["grin","咧嘴笑"],["cat","猫猫嘴"],["open","惊讶"],["smirk","坏笑"],["flat","面无表情"]] },
+    { key:"extra",   label:"小细节", type:"toggle", items:[["blush","腮红"],["freckles","雀斑"]] },
+    { key:"accessory",label:"配饰",  type:"chips", items:[["none","无"],["glasses","圆框眼镜"],["shades","墨镜"],["bow","蝴蝶结"],["cap","棒球帽"],["headphones","耳机"],["flower","小花"]] },
+    { key:"clothes", label:"衣服",   type:"chips", items:[["tee","T恤"],["hoodie","卫衣"],["shirt","衬衫"],["sweater","毛衣"]] },
+    { key:"clothColor",label:"衣服颜色",type:"swatch", items:CLOTH, custom:true },
+    { key:"bg",      label:"背景色", type:"swatch", items:BGS, custom:true },
+    { key:"pattern", label:"背景图案",type:"chips", items:[["plain","纯色"],["dots","波点"],["halo","光环"],["stripes","斜纹"],["stars","小星星"]] }
+  ];
+
+  var state = {
+    face:"round", skin:"#ffd7b0", hair:"short", hairColor:"#2b2118",
+    eyes:"dot", mouth:"smile", blush:true, freckles:false,
+    accessory:"none", clothes:"tee", clothColor:"#4dabf7",
+    bg:"#e0f2ff", pattern:"halo", shape:"square", name:""
+  };
+
+  function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+  function shade(hex, amt){
+    var n = parseInt(hex.slice(1),16);
+    var r = Math.max(0,Math.min(255,(n>>16)+amt));
+    var g = Math.max(0,Math.min(255,((n>>8)&255)+amt));
+    var b = Math.max(0,Math.min(255,(n&255)+amt));
+    return "rgb("+r+","+g+","+b+")";
+  }
+  function star(cx,cy,r,fill){
+    var p=[],i,ang,rad;
+    for(i=0;i<10;i++){ ang=-Math.PI/2+i*Math.PI/5; rad=i%2?r*0.45:r;
+      p.push((cx+rad*Math.cos(ang)).toFixed(1)+","+(cy+rad*Math.sin(ang)).toFixed(1)); }
+    return '<polygon points="'+p.join(" ")+'" fill="'+fill+'"/>';
+  }
+  function heart(cx,cy,s,fill){
+    return '<path d="M'+cx+','+(cy+s*0.9)+' C'+(cx-s*1.4)+','+(cy-s*0.1)+' '+(cx-s*0.7)+','+(cy-s*1.1)+' '+cx+','+(cy-s*0.35)+
+      ' C'+(cx+s*0.7)+','+(cy-s*1.1)+' '+(cx+s*1.4)+','+(cy-s*0.1)+' '+cx+','+(cy+s*0.9)+' Z" fill="'+fill+'"/>';
+  }
+
+  function bgLayer(s){
+    var out = '<rect width="480" height="480" fill="'+s.bg+'"/>';
+    var deco = shade(s.bg, s.bg==="#2b3350" ? 38 : -26);
+    var i,x,y;
+    if(s.pattern==="dots"){
+      for(y=0;y<6;y++) for(x=0;x<6;x++)
+        out += '<circle cx="'+(40+x*80+(y%2?40:0))+'" cy="'+(40+y*80)+'" r="9" fill="'+deco+'" opacity="0.55"/>';
+    } else if(s.pattern==="halo"){
+      out += '<circle cx="240" cy="225" r="168" fill="'+deco+'" opacity="0.5"/>'
+           + '<circle cx="240" cy="225" r="132" fill="'+deco+'" opacity="0.45"/>';
+    } else if(s.pattern==="stripes"){
+      for(i=-6;i<12;i++)
+        out += '<rect x="'+(i*64)+'" y="-80" width="26" height="640" fill="'+deco+'" opacity="0.4" transform="rotate(24 240 240)"/>';
+    } else if(s.pattern==="stars"){
+      var pts=[[60,70],[420,60],[90,180],[400,190],[50,330],[435,330],[140,45],[350,420],[70,440],[240,36]];
+      for(i=0;i<pts.length;i++) out += star(pts[i][0],pts[i][1],i%2?11:16,deco);
+    }
+    return out;
+  }
+
+  function faceShape(s){
+    var f=s.skin;
+    if(s.face==="oval")   return '<ellipse cx="240" cy="218" rx="94" ry="118" fill="'+f+'"/>';
+    if(s.face==="square") return '<rect x="140" y="108" width="200" height="212" rx="52" fill="'+f+'"/>';
+    if(s.face==="pointy") return '<path d="M240,338 C196,312 136,268 136,198 C136,128 182,100 240,100 C298,100 344,128 344,198 C344,268 284,312 240,338 Z" fill="'+f+'"/>';
+    return '<ellipse cx="240" cy="216" rx="108" ry="106" fill="'+f+'"/>';
+  }
+
+  function hairBack(s){
+    var c=s.hairColor;
+    if(s.hair==="long")
+      return '<path d="M126,400 L126,190 C126,96 176,66 240,66 C304,66 354,96 354,190 L354,400 C354,420 322,420 318,398 L314,300 L166,300 L162,398 C158,420 126,420 126,400 Z" fill="'+c+'"/>';
+    if(s.hair==="twin")
+      return '<ellipse cx="118" cy="268" rx="42" ry="102" fill="'+c+'" transform="rotate(9 118 268)"/>'
+           + '<ellipse cx="362" cy="268" rx="42" ry="102" fill="'+c+'" transform="rotate(-9 362 268)"/>';
+    return "";
+  }
+
+  function hairFront(s){
+    var c=s.hairColor, d=shade(c,-22);
+    switch(s.hair){
+      case "bald":
+        return '<path d="M176,138 C196,116 228,108 252,112" stroke="#ffffff" stroke-width="9" stroke-linecap="round" fill="none" opacity="0.5"/>';
+      case "spiky":
+        return '<path d="M132,196 L124,116 L162,146 L168,72 L204,120 L230,52 L254,116 L292,60 L302,128 L340,92 L338,160 L356,140 L350,202 C322,158 292,146 240,146 C188,146 156,160 132,196 Z" fill="'+c+'"/>';
+      case "mohawk":
+        return '<path d="M214,168 L206,66 L232,108 L240,40 L254,104 L278,58 L272,168 C254,150 228,150 214,168 Z" fill="'+c+'"/>'
+             + '<path d="M134,190 C138,118 182,92 240,92 C298,92 342,118 346,190 C340,140 300,124 240,124 C180,124 140,140 134,190 Z" fill="'+d+'" opacity="0.55"/>';
+      case "curly": {
+        var out="", pts=[[150,168,34],[146,128,36],[176,96,38],[216,80,40],[258,78,40],[300,92,38],[332,124,36],[334,166,33],[196,108,34],[282,106,34]];
+        for(var i=0;i<pts.length;i++) out+='<circle cx="'+pts[i][0]+'" cy="'+pts[i][1]+'" r="'+pts[i][2]+'" fill="'+c+'"/>';
+        return out;
+      }
+      case "bun":
+        return '<circle cx="240" cy="66" r="42" fill="'+c+'"/><circle cx="226" cy="52" r="13" fill="'+d+'" opacity="0.6"/>'
+             + '<path d="M132,204 C128,112 178,82 240,82 C302,82 352,112 348,204 C336,150 306,132 240,132 C174,132 144,150 132,204 Z" fill="'+c+'"/>';
+      case "twin":
+        return '<path d="M132,206 C128,110 178,80 240,80 C302,80 352,110 348,206 C338,156 318,140 292,150 C300,128 272,118 240,118 C208,118 180,128 188,150 C162,140 142,156 132,206 Z" fill="'+c+'"/>'
+             + '<circle cx="140" cy="168" r="14" fill="#ff5a5f"/><circle cx="340" cy="168" r="14" fill="#ff5a5f"/>';
+      case "long":
+        return '<path d="M130,212 C126,104 176,70 240,70 C304,70 354,104 350,212 C344,152 322,128 292,124 C306,146 300,168 288,180 C292,138 268,120 240,120 C212,120 188,138 192,180 C180,168 174,146 188,124 C158,128 136,152 130,212 Z" fill="'+c+'"/>';
+      default: /* short */
+        return '<path d="M132,208 C126,108 176,76 240,76 C304,76 354,108 348,208 C340,162 322,146 296,152 C306,132 288,118 258,120 C222,122 196,112 178,128 C156,146 140,170 132,208 Z" fill="'+c+'"/>';
+    }
+  }
+
+  function eyesLayer(s){
+    var ink="#26202a", L=196, R=284, y=228;
+    var brows = '<path d="M172,196 Q196,184 220,194" stroke="'+shade(s.hairColor,-10)+'" stroke-width="7" stroke-linecap="round" fill="none"/>'
+              + '<path d="M260,194 Q284,184 308,196" stroke="'+shade(s.hairColor,-10)+'" stroke-width="7" stroke-linecap="round" fill="none"/>';
+    var e="";
+    if(s.eyes==="happy"){
+      e='<path d="M174,232 Q196,206 218,232" stroke="'+ink+'" stroke-width="9" stroke-linecap="round" fill="none"/>'
+       +'<path d="M262,232 Q284,206 306,232" stroke="'+ink+'" stroke-width="9" stroke-linecap="round" fill="none"/>';
+    } else if(s.eyes==="wink"){
+      e='<circle cx="'+L+'" cy="'+y+'" r="11" fill="'+ink+'"/><circle cx="'+(L+4)+'" cy="'+(y-4)+'" r="3.6" fill="#fff"/>'
+       +'<path d="M262,228 Q284,240 306,228" stroke="'+ink+'" stroke-width="9" stroke-linecap="round" fill="none"/>';
+    } else if(s.eyes==="star"){
+      e=star(L,y,17,"#f5a623")+star(R,y,17,"#f5a623");
+    } else if(s.eyes==="heart"){
+      e=heart(L,y,15,"#ff5a5f")+heart(R,y,15,"#ff5a5f");
+    } else if(s.eyes==="sleepy"){
+      e='<path d="M174,224 Q196,240 218,224" stroke="'+ink+'" stroke-width="8" stroke-linecap="round" fill="none"/>'
+       +'<path d="M262,224 Q284,240 306,224" stroke="'+ink+'" stroke-width="8" stroke-linecap="round" fill="none"/>'
+       +'<text x="322" y="168" font-size="34" font-weight="900" fill="#6c5ce7" font-family="sans-serif">z</text>'
+       +'<text x="346" y="140" font-size="24" font-weight="900" fill="#6c5ce7" font-family="sans-serif">z</text>';
+    } else {
+      e='<circle cx="'+L+'" cy="'+y+'" r="11" fill="'+ink+'"/><circle cx="'+R+'" cy="'+y+'" r="11" fill="'+ink+'"/>'
+       +'<circle cx="'+(L+4)+'" cy="'+(y-4)+'" r="3.6" fill="#fff"/><circle cx="'+(R+4)+'" cy="'+(y-4)+'" r="3.6" fill="#fff"/>';
+    }
+    return brows+e;
+  }
+
+  function mouthLayer(s){
+    var ink="#8a4b3a";
+    switch(s.mouth){
+      case "grin":
+        return '<path d="M204,266 Q240,312 276,266 Q240,282 204,266 Z" fill="#ffffff" stroke="'+ink+'" stroke-width="5" stroke-linejoin="round"/>'
+             + '<path d="M222,276 L222,288 M240,280 L240,294 M258,276 L258,288" stroke="#d8cfc8" stroke-width="3"/>';
+      case "cat":
+        return '<path d="M240,272 Q226,288 210,274 M240,272 Q254,288 270,274" stroke="'+ink+'" stroke-width="7" stroke-linecap="round" fill="none"/>';
+      case "open":
+        return '<ellipse cx="240" cy="282" rx="20" ry="24" fill="#7a3b2e"/><ellipse cx="240" cy="294" rx="12" ry="9" fill="#ff8fab"/>';
+      case "smirk":
+        return '<path d="M212,280 Q244,296 272,268" stroke="'+ink+'" stroke-width="8" stroke-linecap="round" fill="none"/>';
+      case "flat":
+        return '<path d="M218,282 L262,282" stroke="'+ink+'" stroke-width="8" stroke-linecap="round"/>';
+      default:
+        return '<path d="M210,268 Q240,296 270,268" stroke="'+ink+'" stroke-width="8" stroke-linecap="round" fill="none"/>';
+    }
+  }
+
+  function clothesLayer(s){
+    var c=s.clothColor, d=shade(c,-26), out="";
+    if(s.clothes==="hoodie")
+      out += '<path d="M168,352 C176,306 304,306 312,352 C300,330 180,330 168,352 Z" fill="'+d+'"/>';
+    out += '<path d="M96,480 C104,402 158,362 240,362 C322,362 376,402 384,480 Z" fill="'+c+'"/>';
+    if(s.clothes==="tee"){
+      out += '<path d="M204,364 Q240,398 276,364 Q240,380 204,364 Z" fill="'+d+'"/>'
+           + star(240,438,20,"#ffffff");
+    } else if(s.clothes==="hoodie"){
+      out += '<path d="M206,366 Q240,396 274,366 L262,352 Q240,368 218,352 Z" fill="'+d+'"/>'
+           + '<path d="M226,392 L220,428 M254,392 L260,428" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/>'
+           + '<circle cx="220" cy="432" r="5" fill="#fff"/><circle cx="260" cy="432" r="5" fill="#fff"/>'
+           + '<path d="M196,480 L208,438 L272,438 L284,480 Z" fill="'+d+'" opacity="0.65"/>';
+    } else if(s.clothes==="shirt"){
+      out += '<path d="M240,398 L206,358 L240,376 L274,358 Z" fill="#ffffff"/>'
+           + '<path d="M240,398 L240,480" stroke="'+d+'" stroke-width="5"/>'
+           + '<circle cx="240" cy="422" r="5" fill="'+d+'"/><circle cx="240" cy="448" r="5" fill="'+d+'"/>';
+    } else { /* sweater */
+      out += '<rect x="202" y="344" width="76" height="34" rx="14" fill="'+d+'"/>'
+           + '<path d="M104,446 Q240,424 376,446 L380,480 L100,480 Z" fill="'+d+'" opacity="0.55"/>';
+    }
+    return out;
+  }
+
+  function accessoryLayer(s){
+    switch(s.accessory){
+      case "glasses":
+        return '<g stroke="#2b3350" stroke-width="7" fill="rgba(255,255,255,0.14)">'
+          + '<circle cx="196" cy="228" r="36"/><circle cx="284" cy="228" r="36"/>'
+          + '<path d="M232,222 Q240,212 248,222" fill="none"/>'
+          + '<path d="M160,220 L136,208 M320,220 L344,208" fill="none"/></g>';
+      case "shades":
+        return '<path d="M152,206 L328,206 L320,252 C316,274 292,282 272,268 C256,257 224,257 208,268 C188,282 164,274 160,252 Z" fill="#1d2030"/>'
+          + '<path d="M176,220 L216,220 L196,252 L168,252 Z M262,220 L302,220 L282,252 L254,252 Z" fill="#ffffff" opacity="0.22"/>';
+      case "bow":
+        return '<g transform="translate(322,118) rotate(16)">'
+          + '<path d="M0,0 L-46,-26 C-58,-8 -58,10 -46,28 Z" fill="#ff5a5f"/>'
+          + '<path d="M0,0 L46,-26 C58,-8 58,10 46,28 Z" fill="#ff5a5f"/>'
+          + '<circle r="13" fill="#d63a40"/></g>';
+      case "cap":
+        return '<path d="M138,168 C142,96 190,66 240,66 C290,66 338,96 342,168 Z" fill="#ff5a5f"/>'
+          + '<path d="M240,66 L240,168 M186,78 C200,110 204,140 204,168 M294,78 C280,110 276,140 276,168" stroke="#d63a40" stroke-width="5" fill="none"/>'
+          + '<ellipse cx="240" cy="172" rx="128" ry="20" fill="#d63a40"/>'
+          + '<circle cx="240" cy="64" r="11" fill="#ffc93c"/>';
+      case "headphones":
+        return '<path d="M128,238 C118,110 178,58 240,58 C302,58 362,110 352,238" stroke="#2b3350" stroke-width="20" fill="none" stroke-linecap="round"/>'
+          + '<rect x="102" y="216" width="46" height="78" rx="20" fill="#6c5ce7"/>'
+          + '<rect x="332" y="216" width="46" height="78" rx="20" fill="#6c5ce7"/>'
+          + '<rect x="116" y="234" width="18" height="42" rx="9" fill="#ffc93c"/>'
+          + '<rect x="346" y="234" width="18" height="42" rx="9" fill="#ffc93c"/>';
+      case "flower": {
+        var out='<g transform="translate(330,132)">', i;
+        for(i=0;i<5;i++) out+='<ellipse cx="0" cy="-20" rx="13" ry="20" fill="#ff8fab" transform="rotate('+(i*72)+')"/>';
+        return out+'<circle r="11" fill="#ffc93c"/></g>';
+      }
+      default: return "";
+    }
+  }
+
+  function avatarSVG(s, uid){
+    var clip = s.shape==="circle"
+      ? '<clipPath id="clip'+uid+'"><circle cx="240" cy="240" r="240"/></clipPath>' : "";
+    var gOpen = s.shape==="circle" ? '<g clip-path="url(#clip'+uid+')">' : "<g>";
+    var extras = "";
+    if(s.blush)
+      extras += '<ellipse cx="162" cy="262" rx="22" ry="13" fill="#ff9d9d" opacity="0.65"/>'
+              + '<ellipse cx="318" cy="262" rx="22" ry="13" fill="#ff9d9d" opacity="0.65"/>';
+    if(s.freckles){
+      var pts=[[176,252],[192,258],[166,262],[304,252],[288,258],[314,262],[232,254],[248,254]];
+      for(var i=0;i<pts.length;i++) extras+='<circle cx="'+pts[i][0]+'" cy="'+pts[i][1]+'" r="3.2" fill="#b96f42" opacity="0.7"/>';
+    }
+    var nameTag = "";
+    if(s.name && s.name.trim()){
+      var t = esc(s.name.trim().slice(0,10));
+      var w = Math.max(92, t.length*30+44);
+      nameTag = '<g><rect x="'+(240-w/2)+'" y="420" width="'+w+'" height="44" rx="22" fill="#182038"/>'
+        + '<text x="240" y="450" text-anchor="middle" font-size="24" font-weight="700" fill="#ffffff" '
+        + 'font-family="\'Noto Sans SC\',sans-serif">'+t+'</text></g>';
+    }
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 480" role="img" aria-label="头像预览">'
+      + (clip ? "<defs>"+clip+"</defs>" : "")
+      + gOpen
+      + bgLayer(s)
+      + hairBack(s)
+      + '<rect x="220" y="300" width="40" height="72" rx="16" fill="'+s.skin+'"/>'
+      + '<rect x="220" y="300" width="40" height="30" rx="14" fill="'+shade(s.skin,-26)+'" opacity="0.55"/>'
+      + clothesLayer(s)
+      + '<circle cx="134" cy="228" r="20" fill="'+s.skin+'"/><circle cx="346" cy="228" r="20" fill="'+s.skin+'"/>'
+      + faceShape(s)
+      + extras
+      + '<path d="M240,240 Q248,252 238,258" stroke="'+shade(s.skin,-52)+'" stroke-width="5" stroke-linecap="round" fill="none"/>'
+      + eyesLayer(s)
+      + mouthLayer(s)
+      + hairFront(s)
+      + accessoryLayer(s)
+      + nameTag
+      + "</g></svg>";
+  }
+
+  /* ---------- UI ---------- */
+  var preview = document.getElementById("preview");
+  var panel = document.getElementById("panel");
+  var toastEl = document.getElementById("toast");
+  var toastTimer = null;
+  function toast(msg){
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toastEl.classList.remove("show"); }, 2200);
+  }
+
+  function render(){ preview.innerHTML = avatarSVG(state, "main"); syncControls(); }
+
+  function buildPanel(){
+    var html = "";
+    OPTIONS.forEach(function(opt){
+      html += '<div class="group"><h2><i></i>'+opt.label+'</h2>';
+      if(opt.type==="chips" || opt.type==="toggle"){
+        html += '<div class="chips">';
+        opt.items.forEach(function(it){
+          html += '<button type="button" class="chip" data-key="'+opt.key+'" data-val="'+it[0]+'">'+it[1]+'</button>';
+        });
+        html += "</div>";
+      } else {
+        html += '<div class="swatches">';
+        opt.items.forEach(function(c){
+          html += '<button type="button" class="sw" data-key="'+opt.key+'" data-val="'+c+'" '
+                + 'style="background:'+c+'" aria-label="'+opt.label+" "+c+'"></button>';
+        });
+        if(opt.custom)
+          html += '<label class="sw custom" title="自定义颜色">+'
+                + '<input type="color" data-custom="'+opt.key+'" value="#888888" aria-label="自定义'+opt.label+'"></label>';
+        html += "</div>";
+      }
+      html += "</div>";
+    });
+    html += '<div class="group"><h2><i></i>名字（可选）</h2>'
+          + '<input class="name-input" id="nameInput" type="text" maxlength="10" placeholder="写上名字，会印在头像下方">'
+          + "</div>";
+    panel.innerHTML = html;
+
+    panel.addEventListener("click", function(e){
+      var btn = e.target.closest("[data-key]");
+      if(!btn) return;
+      var opt = OPTIONS.filter(function(o){ return o.key===btn.dataset.key; })[0];
+      if(opt && opt.type==="toggle"){
+        state[btn.dataset.val] = !state[btn.dataset.val];
+      } else {
+        state[btn.dataset.key] = btn.dataset.val;
+      }
+      render();
+    });
+    panel.addEventListener("input", function(e){
+      if(e.target.dataset && e.target.dataset.custom){
+        state[e.target.dataset.custom] = e.target.value;
+        preview.innerHTML = avatarSVG(state, "main");
+      }
+      if(e.target.id==="nameInput"){
+        state.name = e.target.value;
+        preview.innerHTML = avatarSVG(state, "main");
+      }
+    });
+
+    var shapeRow = document.getElementById("shapeRow");
+    [["square","方形"],["circle","圆形"]].forEach(function(it){
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "chip"; b.textContent = it[1];
+      b.dataset.shape = it[0];
+      b.addEventListener("click", function(){ state.shape = it[0]; render(); });
+      shapeRow.appendChild(b);
+    });
+  }
+
+  function syncControls(){
+    panel.querySelectorAll("[data-key]").forEach(function(el){
+      var opt = OPTIONS.filter(function(o){ return o.key===el.dataset.key; })[0];
+      var on = opt && opt.type==="toggle"
+        ? !!state[el.dataset.val]
+        : state[el.dataset.key]===el.dataset.val;
+      el.classList.toggle("on", !!on);
+    });
+    document.querySelectorAll("[data-shape]").forEach(function(el){
+      el.classList.toggle("on", state.shape===el.dataset.shape);
+    });
+  }
+
+  function pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+  function randomState(){
+    var s = {};
+    OPTIONS.forEach(function(opt){
+      if(opt.type==="toggle"){ opt.items.forEach(function(it){ s[it[0]] = Math.random()<0.5; }); }
+      else if(opt.type==="swatch"){ s[opt.key] = pick(opt.items); }
+      else { s[opt.key] = pick(opt.items)[0]; }
+    });
+    if(s.accessory==="cap" && (s.hair==="bun"||s.hair==="mohawk"||s.hair==="spiky")) s.hair = "short";
+    s.shape = state.shape; s.name = state.name;
+    return s;
+  }
+
+  document.getElementById("randomBtn").addEventListener("click", function(){
+    state = randomState();
+    render();
+    toast("新头像出炉，不满意就再抽一次");
+  });
+
+  function download(blob, filename){
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 400);
+  }
+
+  document.getElementById("svgBtn").addEventListener("click", function(){
+    download(new Blob([avatarSVG(state,"dl")],{type:"image/svg+xml;charset=utf-8"}), "avatar.svg");
+    toast("SVG 已下载");
+  });
+
+  document.getElementById("pngBtn").addEventListener("click", function(){
+    var svg = avatarSVG(state,"dl");
+    var img = new Image();
+    img.onload = function(){
+      var size = 1024;
+      var canvas = document.createElement("canvas");
+      canvas.width = size; canvas.height = size;
+      var ctx = canvas.getContext("2d");
+      ctx.drawImage(img, 0, 0, size, size);
+      canvas.toBlob(function(blob){
+        if(blob){ download(blob, "avatar.png"); toast("PNG 已下载，1024×1024"); }
+        else toast("导出失败，换个浏览器试试");
+      }, "image/png");
+    };
+    img.onerror = function(){ toast("导出失败，换个浏览器试试"); };
+    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+  });
+
+  /* ---------- 灵感画廊 ---------- */
+  var grid = document.getElementById("grid");
+  function buildGallery(){
+    grid.innerHTML = "";
+    for(var i=0;i<8;i++){
+      (function(idx){
+        var s = randomState(); s.shape = "square"; s.name = "";
+        var b = document.createElement("button");
+        b.type = "button"; b.className = "mini";
+        b.setAttribute("aria-label", "使用这个头像样式");
+        b.innerHTML = avatarSVG(s, "g"+idx+"_"+Date.now());
+        b.addEventListener("click", function(){
+          var keepShape = state.shape, keepName = state.name;
+          state = JSON.parse(JSON.stringify(s));
+          state.shape = keepShape; state.name = keepName;
+          render();
+          window.scrollTo({top:0, behavior:"smooth"});
+          toast("已套用这个样式，可以继续改");
+        });
+        grid.appendChild(b);
+      })(i);
+    }
+  }
+  document.getElementById("refreshBtn").addEventListener("click", buildGallery);
+
+  buildPanel();
+  render();
+  buildGallery();
+})();
+</script>
+</body>
+</html>
